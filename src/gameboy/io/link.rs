@@ -68,4 +68,6 @@ impl Link {
         let fast = self.cgb_mode && self.ctrl.is_set(1);
         self.remaining = if fast { FAST_CYCLES } else { NORMAL_CYCLES };
     }
+
+    pub fn set_cgb_mode(&mut self, cgb_mode: bool) { self.cgb_mode = cgb_mode }
 }

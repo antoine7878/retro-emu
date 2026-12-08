@@ -45,6 +45,10 @@ save_state_struct!(Bus {cartridge, ppu, wram, hram, cycle_count, interrupter, jo
 
 impl Bus {
     pub fn reset(&mut self, model: Model) {
+        self.model = model;
+        self.boot_enabled = true;
+        self.key0.reset();
+        self.key1.reset();
         self.oam_dma.reset();
         self.hdma.reset();
         self.ppu.reset(model);
@@ -53,15 +57,11 @@ impl Bus {
         self.joypad.reset();
         self.timer.reset();
         self.link.reset(self.cgb_mode());
-        self.boot_enabled = true;
         self.cycle_count = 0;
         self.hram.clear();
         self.hram.resize(HRAM_SIZE, 0);
         self.accesses.clear();
         self.double_speed = false;
-        self.model = model;
-        self.key0.reset();
-        self.key1.reset();
     }
 
     pub fn load_rom(&mut self, model: Model, rom: Vec<u8>) {
@@ -140,7 +140,7 @@ impl Bus {
             PPU_START..PPU_END => self.ppu.write(addr, value),
             HRAM_START..HRAM_END => self.hram[(addr - HRAM_START) as usize] = value,
             TIMER_START..TIMER_END => self.timer.write(addr, value, self.interrupter.ifl_mut()),
-            BOOT_DISABLE if value != 0 => self.boot_enabled = false,
+            BOOT_DISABLE if value != 0 => self.disable_boot(),
             IE | IF => self.interrupter.write(addr, value),
             JOYPAD => self.joypad.write(value),
             SB | SC => self.link.write(addr, value),
@@ -195,6 +195,11 @@ impl Bus {
             self.oam_dma.set_current_byte(byte);
         }
         self.cycle_count += 1;
+    }
+
+    pub fn disable_boot(&mut self) {
+        self.link.set_cgb_mode(self.cgb_mode());
+        self.boot_enabled = false;
     }
 
     pub fn run_hdma(&mut self) {
